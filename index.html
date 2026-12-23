@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <title>PrépaCards PC — Atelier du Maneki</title>
+
+  <!-- PWA / iPhone & iPad -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PrépaCards PC" />
+  <meta name="theme-color" content="#120f0e" />
+
+  <!-- Polices -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,900&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Nunito', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            inkbg: '#120f0e',
+            sheet: '#191413',
+            panel: '#231c1a',
+            line: '#3a2d29',
+            tomato: '#e34832',
+            tomatoHot: '#ff5a3c',
+            tomatoSoft: 'rgba(227, 72, 50, 0.18)',
+            cream: '#efe4cf',
+            creamSoft: 'rgba(239, 228, 207, 0.14)',
+            paper: '#f7f1e6',
+            leaf: '#6b9e56',
+            leafSoft: 'rgba(107, 158, 86, 0.2)',
+            amber: '#e89d3c',
+            amberSoft: 'rgba(232, 157, 60, 0.18)',
+            slateBlue: '#6b8ea3',
+            slateSoft: 'rgba(107, 142, 163, 0.18)',
+            muted: '#aba099',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/mhchem.min.js"></script>
+
+  <!-- PDF.js (local/CDN sans clé API) pour extraction texte PDF côté navigateur -->
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <!-- Tesseract.js (OCR image côté navigateur sans clé API) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+    body {
+      background-color: #120f0e;
+      background-image:
+        radial-gradient(circle at 12% 6%, rgba(227, 72, 50, 0.16), transparent 34%),
+        radial-gradient(circle at 88% 16%, rgba(107, 158, 86, 0.11), transparent 34%),
+        radial-gradient(#3a2d29 1px, transparent 1px);
+      background-size: auto, auto, 20px 20px;
+      color: #f7f1e6;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(86px + var(--safe-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bottom-nav { padding-bottom: var(--safe-bottom); }
+
+    .tomato-card {
+      background: linear-gradient(165deg, #241d1b 0%, #171312 100%);
+      border: 1.5px solid #3c2f2b;
+      box-shadow:
+        0 12px 26px -12px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(247, 241, 230, 0.08);
+    }
+    .tomato-pill {
+      background: linear-gradient(180deg, #ff5d41, #c93520);
+      color: #fff8f3;
+      box-shadow: 0 4px 14px rgba(227, 72, 50, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .cream-pill {
+      background: linear-gradient(180deg, #f5ecda, #d8cbb3);
+      color: #1a1514;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+    .leaf-pill {
+      background: linear-gradient(180deg, #7fb367, #4e7d3c);
+      color: #f4faef;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    }
+    .relief-btn {
+      background: linear-gradient(180deg, #2d2422, #1b1615);
+      border: 1px solid #453632;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .relief-btn:active { transform: translateY(1px); }
+
+    .flower-medallion {
+      clip-path: polygon(
+        50% 0%, 64% 12%, 82% 8%, 88% 26%, 100% 38%, 93% 55%,
+        100% 72%, 85% 84%, 82% 100%, 64% 92%, 50% 100%, 36% 92%,
+        18% 100%, 15% 84%, 0% 72%, 7% 55%, 0% 38%, 12% 26%, 18% 8%, 36% 12%
+      );
+    }
+
+    /* Effet halftone / grain tomate inspiré de la planche */
+    .tomato-halftone {
+      background-image: radial-gradient(rgba(255, 241, 230, 0.25) 1.2px, transparent 1.2px);
+      background-size: 6px 6px;
+    }
+
+    .perspective { perspective: 1200px; }
+    .card-inner {
+      transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .card-inner.flipped { transform: rotateY(180deg); }
+    .card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back { transform: rotateY(180deg); }
+    .katex { color: #fbf6ec; }
+
+
+    /* Édition atelier — encre, papier et gravure botanique */
+    :root {
+      --vermilion: #df4937;
+      --vermilion-deep: #a92f27;
+      --paper-edge: rgba(239, 228, 207, .18);
+    }
+    body { letter-spacing: .005em; }
+    header {
+      border-bottom-color: rgba(223, 73, 55, .42) !important;
+      box-shadow: 0 10px 35px rgba(0,0,0,.2);
+    }
+    header h1 { letter-spacing: -.035em; }
+    header .w-12.h-12 {
+      border-radius: 50% !important;
+      background: radial-gradient(circle at 35% 28%, #f16a50 0 12%, #d83f31 44%, #9f2d25 100%) !important;
+      border: 1px solid rgba(255,235,215,.48);
+      box-shadow: 0 5px 16px rgba(190,48,35,.28), inset 0 2px 4px rgba(255,255,255,.25);
+      position: relative;
+    }
+    header .w-12.h-12::after {
+      content: '✳'; position:absolute; top:-7px; color:#88a36a; font-size:17px;
+      text-shadow: 0 1px 2px #171312;
+    }
+    .tomato-card {
+      background: linear-gradient(145deg, rgba(42,31,28,.98), rgba(24,18,17,.98));
+      border: 1px solid rgba(218, 164, 133, .22);
+      border-top-color: rgba(242, 207, 176, .32);
+      border-radius: 22px !important;
+      box-shadow: 0 14px 32px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,245,230,.055);
+      transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+    }
+    .tomato-card:hover { border-color: rgba(223,73,55,.42); }
+    .relief-btn {
+      background: linear-gradient(145deg,#302320,#201816);
+      border-color: rgba(239,208,183,.2);
+      border-radius: 13px;
+      transition: .18s ease;
+    }
+    .relief-btn:hover { border-color: rgba(223,73,55,.65); color:#fff1e6; transform:translateY(-1px); }
+    .tomato-pill {
+      background: linear-gradient(145deg,#f0644d,#c43b2c 68%,#9f3028);
+      box-shadow: 0 5px 14px rgba(190,48,35,.22), inset 0 1px 0 rgba(255,245,230,.25);
+    }
+    .leaf-pill { background: linear-gradient(145deg,#77945d,#4d7045); }
+    button, select, input, textarea { font-family: inherit; }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid #ee806a; outline-offset: 3px;
+    }
+    input, textarea, select {
+      border-color: rgba(239,228,207,.2) !important;
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: rgba(223,73,55,.75) !important;
+      box-shadow: 0 0 0 3px rgba(223,73,55,.11);
+    }
+    .dnav-btn { white-space: nowrap; }
+    .dnav-btn.bg-tomato { box-shadow: 0 3px 10px rgba(223,73,55,.2); }
+    .bottom-nav {
+      background: rgba(22,17,16,.97) !important;
+      border-top-color: rgba(223,73,55,.35) !important;
+      box-shadow: 0 -8px 28px rgba(0,0,0,.22);
+    }
+    .nav-btn { min-height: 58px; transition: color .18s ease, background .18s ease; }
+    .nav-btn.text-tomatoHot { background: linear-gradient(0deg,rgba(223,73,55,.12),transparent); }
+    .nav-btn span:first-child { font-size: 17px; line-height: 1.15; }
+    #calendar-grid button { border-radius: 11px; }
+    #calendar-grid button:hover { border-color: rgba(223,73,55,.65); }
+    .flower-medallion { clip-path:none; border-radius:50%; border:1px solid rgba(255,231,211,.4); }
+    .flower-medallion svg { filter: drop-shadow(0 5px 3px rgba(0,0,0,.2)); }
+    #view-create textarea, #view-studio textarea { line-height:1.65; }
+    #view-review .perspective > .card-inner { border-radius:22px; }
+    @media (min-width:768px) {
+      .bottom-nav { display:none; }
+      body { padding-bottom: 32px; }
+    }
+    @media (max-width:767px) {
+      header .h-16 { height:54px; }
+      header .max-w-5xl { padding-bottom:12px; }
+      main { padding-top:18px !important; }
+      .tomato-card { border-radius:19px !important; }
+    }
+
+
+    /* Direction artistique : carnet éditorial chinois, sceaux vermillon et papier ancien */
+    :root { --vermilion:#b83a2e; --vermilion-deep:#79251f; --parchment:#e8d8b8; --ink:#2b211d; }
+    .tomato-card { background:linear-gradient(145deg,rgba(65,35,30,.98),rgba(35,23,21,.98)); border:1px solid rgba(204,166,119,.34); border-radius:8px !important; box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px rgba(255,235,202,.08); }
+    .tomato-card:hover { border-color:rgba(210,160,103,.62); }
+    .tomato-pill { background:linear-gradient(145deg,#c64a39,#8f2924); border:1px solid rgba(238,202,157,.42); border-radius:4px !important; box-shadow:0 4px 12px rgba(0,0,0,.25),inset 0 1px rgba(255,235,202,.25); }
+    .relief-btn { background:linear-gradient(145deg,#382522,#241917); border:1px solid rgba(204,166,119,.35); border-radius:5px !important; }
+    .cream-pill { background:linear-gradient(145deg,#ead8b6,#c9ad82); border-radius:4px !important; }
+    .leaf-pill { background:linear-gradient(145deg,#6e7650,#48553d); border-radius:4px !important; }
+    .lucky-medallion { background:radial-gradient(circle,#f0dfbd,#cbb18a); border:5px double #8e342b; box-shadow:0 5px 16px rgba(0,0,0,.28),inset 0 0 0 4px rgba(255,248,224,.45); }
+    header { background:rgba(39,22,21,.97) !important; }
+    header .w-12.h-12 { border-radius:5px !important; background:linear-gradient(145deg,#c54a38,#852720) !important; color:#f2dfbd; font-family:Georgia,serif; font-weight:900; }
+    header .w-12.h-12::after { content:'印'; color:#f1d8ae; top:-8px; right:-5px; font-size:12px; }
+    .katex { color:#f8edda; font-size:1.08em; }
+    .katex-display { max-width:100%; overflow-x:auto; overflow-y:hidden; padding:.45rem .15rem .65rem; margin:.6em 0 !important; }
+    .katex-display > .katex { white-space:normal; }
+    .katex .mord, .katex .mbin, .katex .mrel, .katex .mopen, .katex .mclose, .katex .mpunct { line-height:1.45; }
+    #new-preview { overflow-wrap:anywhere; }
+    #new-preview .katex { color:#f8edda; }
+    textarea { font-variant-ligatures:none; }
+    .nav-btn, .dnav-btn { letter-spacing:.02em; }
+    .nav-btn span:first-child { filter:sepia(.25); }
+    @media(max-width:767px) { .katex { font-size:1em; } .katex-display { text-align:left; } }
+
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+
+  <!-- Bannière éditoriale porte-bonheur chinois -->
+  <header class="relative border-b border-line bg-sheet/95 backdrop-blur-md sticky top-0 z-30">
+    <div class="h-16 sm:h-20 w-full overflow-hidden relative">
+      <svg class="w-full h-full" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-label="Motifs de chats porte-bonheur et sceaux chinois">
+        <defs>
+          <pattern id="brocade" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M21 3L39 21 21 39 3 21Z" fill="none" stroke="#d7b98b" stroke-width=".7" opacity=".18"/><circle cx="21" cy="21" r="3" fill="#d7b98b" opacity=".2"/></pattern>
+          <g id="luckycat" stroke="#d9c39d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M-30 -22L-34 -53Q-20 -49 -10 -37Q0 -43 10 -37Q20 -49 34 -53L30 -22Q42 -8 39 17Q35 48 0 50Q-35 48 -39 17Q-42 -8 -30 -22Z" fill="#e9d8b8"/>
+            <path d="M-23 -17Q-14 -26 -7 -16M7 -16Q14 -26 23 -17" fill="none" stroke="#9b382d" stroke-width="4"/>
+            <ellipse cx="-14" cy="-4" rx="3" ry="4" fill="#38241f" stroke="none"/><ellipse cx="14" cy="-4" rx="3" ry="4" fill="#38241f" stroke="none"/>
+            <path d="M-5 8L0 12 5 8Q0 20 -5 8Z" fill="#a83b30" stroke="none"/>
+            <path d="M-20 18Q0 30 20 18M-29 7L-42 4M-29 14L-43 17M29 7L42 4M29 14L43 17" fill="none" stroke="#7c332b" stroke-width="2"/>
+            <path d="M-18 29Q0 38 18 29" fill="none" stroke="#b74837" stroke-width="5"/>
+            <circle cx="0" cy="31" r="5" fill="#d1a34f" stroke="#8e5c2e" stroke-width="1.5"/>
+          </g>
+        </defs>
+        <rect width="1200" height="120" fill="#2a1716"/><rect width="1200" height="120" fill="url(#brocade)"/>
+        <path d="M0 10H1200M0 110H1200" stroke="#b78c62" stroke-width="1" opacity=".4"/>
+        <g opacity=".9" transform="translate(150 65) scale(.8)"><use href="#luckycat"/></g>
+        <g transform="translate(590 62) scale(.68) rotate(-5)"><use href="#luckycat"/></g>
+        <g transform="translate(1030 64) scale(.82) rotate(5)"><use href="#luckycat"/></g>
+        <g fill="#d9c39d" opacity=".7" font-family="serif" font-size="20"><text x="270" y="46">福</text><text x="835" y="90">吉</text></g>
+        <g fill="#9f3028" stroke="#d9b98b" stroke-width="2"><rect x="390" y="28" width="42" height="58" rx="4"/><rect x="760" y="28" width="42" height="58" rx="4"/></g>
+        <g fill="#f0d7ae" font-family="serif" font-size="23" text-anchor="middle"><text x="411" y="66">福</text><text x="781" y="66">禄</text></g>
+      </svg>
+      <div class="absolute inset-0 bg-gradient-to-b from-transparent to-sheet"></div>
+    </div>
+
+    <div class="max-w-5xl mx-auto px-4 -mt-9 pb-3 flex items-end justify-between gap-3 relative z-10">
+      <div class="flex items-end gap-3">
+        <div class="w-12 h-12 rounded-2xl tomato-pill flex items-center justify-center text-2xl shrink-0" aria-label="Chat porte-bonheur">招</div>
+        <div>
+          <h1 class="font-serif text-xl sm:text-2xl font-black text-paper leading-none">
+            life at prépa <span class="text-xs font-sans font-extrabold text-tomatoHot align-super">吉祥猫 · PC</span>
+          </h1>
+          <p class="text-[11px] text-muted font-semibold mt-1">Carnet de révision • Formules scientifiques • Calendrier SRS</p>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-1 bg-panel border border-line rounded-full p-1">
+        <button onclick="showView('dashboard')" class="dnav-btn px-3 py-1 rounded-full text-xs font-bold transition" data-view="dashboard">Atelier</button>
+        <button onclick="showView('review')" class="dnav-btn px-3 py-1 rounded-full text-xs font-bold transition" data-view="review">Réviser</button>
+        <button onclick="showView('create')" class="dnav-btn px-3 py-1 rounded-full text-xs font-bold transition" data-view="create">Créer</button>
+        <button onclick="showView('studio')" class="dnav-btn px-3 py-1 rounded-full text-xs font-bold transition" data-view="studio">PDF / Img / JSON</button>
+        <button onclick="showView('sync')" class="dnav-btn px-3 py-1 rounded-full text-xs font-bold transition" data-view="sync">Sync</button>
+      </nav>
+
+      <span id="due-badge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-tomatoSoft text-tomatoHot border border-tomato/40 shrink-0">
+        0 à revoir
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- VUE : ATELIER -->
+    <section id="view-dashboard" class="space-y-6">
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+        <!-- Calendrier visuel de suivi (+1j, +3j, +1sem, +2sem) -->
+        <div class="lg:col-span-5 tomato-card rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button onclick="changeCalMonth(-1)" class="relief-btn w-7 h-7 rounded-lg text-xs font-bold">‹</button>
+              <span id="cal-month-label" class="font-serif text-sm font-bold text-paper px-1"></span>
+              <button onclick="changeCalMonth(1)" class="relief-btn w-7 h-7 rounded-lg text-xs font-bold">›</button>
+            </div>
+            <button onclick="resetCalToday()" class="leaf-pill text-[10px] font-extrabold px-2.5 py-1 rounded-full">Aujourd'hui</button>
+          </div>
+
+          <div class="grid grid-cols-7 text-center text-[10px] font-extrabold text-muted">
+            <div>L</div><div>M</div><div>M</div><div>J</div><div>V</div><div>S</div><div>D</div>
+          </div>
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+
+          <div id="cal-day-detail" class="bg-inkbg/75 border border-line rounded-2xl p-2.5 text-[11px] flex items-center justify-between gap-2">
+            <span id="cal-day-summary" class="text-muted font-semibold">Clique sur un jour pour voir l’historique.</span>
+            <button onclick="reviewSelectedCalDay()" class="tomato-pill px-2.5 py-1 rounded-lg text-[10px] font-extrabold shrink-0">Réviser</button>
+          </div>
+        </div>
+
+        <!-- Médaillon porte-bonheur illustré + compteurs SRS -->
+        <div class="lg:col-span-3 tomato-card rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2">
+          <span class="leaf-pill text-[10px] font-extrabold uppercase tracking-wider px-3 py-0.5 rounded-full">招福 · porte-bonheur</span>
+          <div class="w-28 h-28 flower-medallion lucky-medallion flex items-center justify-center relative">
+            <svg class="w-24 h-24" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chat maneki-neko gravé">
+              <g stroke="#6e3029" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M32 46L28 17Q43 21 51 35Q60 29 69 35Q79 21 94 17L89 48Q103 59 99 82Q94 108 60 108Q26 108 21 82Q17 59 32 46Z" fill="#ead8b6"/>
+                <path d="M39 54Q46 48 52 55M68 55Q75 48 82 54" fill="none" stroke="#9d382e" stroke-width="3"/>
+                <ellipse cx="45" cy="64" rx="2.8" ry="3.6" fill="#3b2923" stroke="none"/><ellipse cx="75" cy="64" rx="2.8" ry="3.6" fill="#3b2923" stroke="none"/>
+                <path d="M55 73L60 77 65 73Q60 84 55 73Z" fill="#a63b30" stroke="none"/>
+                <path d="M60 79Q49 91 40 82M60 79Q71 91 80 82" fill="none"/>
+                <path d="M29 72L13 68M29 80L12 83M91 72L107 68M91 80L108 83" fill="none" stroke-width="1.6"/>
+                <path d="M38 91Q60 101 82 91" fill="none" stroke="#a63b30" stroke-width="5"/>
+                <circle cx="60" cy="94" r="7" fill="#d1a34f"/><path d="M60 88V100M54 94H66" stroke="#7e4c27" stroke-width="1.2"/>
+                <path d="M84 34Q102 22 103 8Q88 9 78 24" fill="#ead8b6"/>
+              </g>
+              <path d="M83 31Q92 20 99 15" fill="none" stroke="#a63b30" stroke-width="2"/>
+              <path d="M16 104H104" stroke="#9e4938" stroke-width="1" opacity=".5"/>
+            </svg>
+          </div>
+          <div class="grid grid-cols-2 gap-2 w-full text-[11px]">
+            <div class="bg-inkbg/75 border border-line rounded-xl p-2"><div class="text-muted text-[10px]">Vues aujourd'hui</div><div id="stat-reviewed-today" class="font-serif text-base font-bold text-leaf">0</div></div>
+            <div class="bg-inkbg/75 border border-line rounded-xl p-2"><div class="text-muted text-[10px]">À revoir</div><div id="stat-due" class="font-serif text-base font-bold text-tomatoHot">0</div></div>
+          </div>
+        </div>
+
+        <!-- Panneau latéral : Actions, Paliers SRS & Dossiers -->
+        <div class="lg:col-span-4 tomato-card rounded-3xl p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <span class="cream-pill inline-block text-[10px] font-extrabold uppercase tracking-wider px-3 py-0.5 rounded-full">sessions</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="openSubjectReview('ALL', 'ALL')" class="tomato-pill py-2.5 px-3 rounded-2xl text-xs font-extrabold">Tout réviser</button>
+              <button onclick="openStickerReview()" class="relief-btn py-2.5 px-3 rounded-2xl text-xs font-bold text-cream">Épinglées</button>
+            </div>
+          </div>
+
+          <div class="bg-inkbg/70 border border-line rounded-2xl p-3 space-y-1.5 text-[11px]">
+            <div class="font-extrabold text-cream">Paliers de répétition</div>
+            <div class="flex justify-between text-muted"><span>+1j / +3j (court)</span><span id="srs-short" class="font-bold text-tomatoHot">0</span></div>
+            <div class="flex justify-between text-muted"><span>+7j / +14j (moyen)</span><span id="srs-mid" class="font-bold text-leaf">0</span></div>
+            <div class="flex justify-between text-muted"><span>+21j & plus (ancré)</span><span id="srs-long" class="font-bold text-slateBlue">0</span></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="openAddSubjectModal()" class="relief-btn flex-1 py-2 rounded-xl text-xs font-bold text-cream">+ Matière</button>
+            <button onclick="openAddFolderModal()" class="relief-btn flex-1 py-2 rounded-xl text-xs font-bold text-leaf">+ Dossier</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barre large façon "the bank" version tomate -->
+      <div class="cream-pill rounded-2xl px-5 py-3 flex items-center justify-between gap-3">
+        <span class="font-serif text-base font-black tracking-tight">吉祥猫 · matières & dossiers</span>
+        <span class="text-xs font-extrabold opacity-85" id="stat-total-label">0 cartes au total</span>
+      </div>
+
+      <!-- Grille matières -->
+      <div id="subjects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Panneau dossiers -->
+      <div id="subject-folders-panel" class="hidden tomato-card rounded-3xl p-5 space-y-4 border-tomato/50">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-leaf">Sous-dossiers</p>
+            <h3 id="selected-subject-title" class="font-serif text-xl font-bold text-paper"></h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openAddFolderModal(selectedSubject)" class="relief-btn px-3 py-1.5 rounded-xl text-xs font-bold text-cream">+ Dossier</button>
+            <button onclick="openSubjectReview(selectedSubject, 'ALL')" class="tomato-pill px-3.5 py-1.5 rounded-xl text-xs font-extrabold">Réviser toute la matière</button>
+            <button onclick="closeSubjectPanel()" class="text-muted hover:text-paper text-xs font-bold px-2">✕</button>
+          </div>
+        </div>
+        <div id="folders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Gestion des stickers -->
+      <div class="tomato-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-serif text-sm font-bold text-paper">Mes stickers d'épinglage</h3>
+          <button onclick="addCustomSticker()" class="leaf-pill px-3 py-1 rounded-full text-[11px] font-extrabold">+ Ajouter un sticker</button>
+        </div>
+        <div id="stickers-manager" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- VUE : RÉVISION -->
+    <section id="view-review" class="hidden space-y-5 max-w-2xl mx-auto">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <select id="review-subject-filter" onchange="onReviewSubjectChange()" class="bg-panel border border-line rounded-2xl px-3 py-2 text-xs font-bold text-paper"></select>
+        <select id="review-folder-filter" onchange="startReview()" class="bg-panel border border-line rounded-2xl px-3 py-2 text-xs font-bold text-paper"></select>
+        <select id="review-sticker-filter" onchange="startReview()" class="bg-panel border border-line rounded-2xl px-3 py-2 text-xs font-bold text-paper"></select>
+      </div>
+
+      <div class="flex items-center justify-between text-xs font-bold text-muted">
+        <span id="review-counter">0 restante(s)</span>
+        <span>Espace : retourner • 1-4 : noter</span>
+      </div>
+
+      <div id="review-empty" class="hidden tomato-card rounded-3xl p-10 text-center space-y-2">
+        <div class="text-4xl">🐈</div>
+        <p class="font-serif text-xl font-bold text-leaf">Tout est à jour dans ce paquet !</p>
+        <p class="text-xs text-muted">Change de dossier ou crée des cartes depuis PDF / Image / JSON.</p>
+      </div>
+
+      <div id="review-stage" class="space-y-4">
+        <div class="perspective cursor-pointer" onclick="flipCard()">
+          <div id="flashcard-inner" class="card-inner relative w-full min-h-[310px]">
+            <div class="card-face tomato-card absolute inset-0 rounded-3xl p-6 flex flex-col justify-between">
+              <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-tomatoHot gap-2">
+                <span id="card-front-subject" class="truncate"></span>
+                <span id="card-front-sticker" class="text-base"></span>
+              </div>
+              <div id="card-front-content" class="text-center text-lg leading-relaxed my-4 overflow-x-auto text-paper font-medium"></div>
+              <div id="card-front-img-wrap" class="flex justify-center"></div>
+              <div class="text-[11px] text-center text-muted font-semibold">Espace pour retourner • 1–4 pour noter</div>
+            </div>
+            <div class="card-face card-back tomato-card absolute inset-0 rounded-3xl p-6 flex flex-col justify-between border-leaf/50">
+              <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-leaf gap-2">
+                <span id="card-back-subject" class="truncate"></span>
+                <button type="button" onclick="event.stopPropagation(); toggleExplanation()" class="px-2.5 py-1 rounded-full bg-creamSoft text-cream border border-cream/30 text-[10px] font-bold">Explication</button>
+              </div>
+              <div id="card-back-content" class="text-center text-lg leading-relaxed my-3 overflow-x-auto text-paper font-medium"></div>
+              <div id="card-interval-info" class="text-center text-[11px] text-muted font-semibold"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="review-explanation-box" class="hidden tomato-card rounded-2xl p-4 space-y-1 border-leaf/40">
+          <div class="text-[10px] font-extrabold uppercase tracking-wide text-leaf">Explication</div>
+          <p id="review-explanation-text" class="text-xs text-paper leading-relaxed"></p>
+        </div>
+
+        <div id="review-sticker-bar" class="flex items-center justify-center gap-1.5 flex-wrap"></div>
+
+        <div id="review-actions" class="grid grid-cols-4 gap-2.5">
+          <button onclick="rateCard(1, 1)" class="py-3 rounded-2xl bg-tomatoSoft border border-tomato/50 text-tomatoHot text-xs font-bold active:scale-95 transition">+1 jour<br><span class="opacity-80 font-semibold">À revoir</span></button>
+          <button onclick="rateCard(2, 3)" class="py-3 rounded-2xl bg-amberSoft border border-amber/50 text-amber text-xs font-bold active:scale-95 transition">+3 jours<br><span class="opacity-80 font-semibold">Difficile</span></button>
+          <button onclick="rateCard(3, 7)" class="py-3 rounded-2xl bg-leafSoft border border-leaf/50 text-leaf text-xs font-bold active:scale-95 transition">+1 semaine<br><span class="opacity-80 font-semibold">Bien</span></button>
+          <button onclick="rateCard(4, 14)" class="py-3 rounded-2xl bg-slateSoft border border-slateBlue/50 text-slateBlue text-xs font-bold active:scale-95 transition">+2 semaines<br><span class="opacity-80 font-semibold">Facile</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE : CRÉER -->
+    <section id="view-create" class="hidden space-y-5 max-w-2xl mx-auto">
+      <div class="tomato-card rounded-3xl p-5 space-y-4">
+        <h2 class="font-serif text-lg font-bold text-paper">Nouvelle flashcard</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-muted">Matière</label>
+            <select id="new-subject" onchange="populateFolderSelect('new-subject', 'new-folder')" class="mt-1 w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-sm text-paper"></select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-muted">Dossier</label>
+            <select id="new-folder" class="mt-1 w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-sm text-paper"></select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select id="latex-dropdown" class="flex-1 bg-inkbg border border-line rounded-xl px-3 py-2 text-xs font-semibold text-paper">
+            <option value="">Bibliothèque de symboles & LaTeX…</option>
+            <optgroup label="Délimiteurs et structure">
+              <option value="$...$">Maths en ligne : $…$</option><option value="$$...$$">Équation centrée : $$…$$</option>
+              <option value="\left( \right)">Parenthèses extensibles</option><option value="\begin{cases} a & x&gt;0 \\ b & x\leq 0 \end{cases}">Fonction par morceaux</option>
+            </optgroup>
+            <optgroup label="Analyse & algèbre">
+              <option value="\frac{a}{b}">Fraction</option><option value="\sqrt{x}">Racine</option><option value="\int_{a}^{b} f(x)\,\mathrm{d}x">Intégrale définie</option>
+              <option value="\iint_{D} f(x,y)\,\mathrm{d}x\,\mathrm{d}y">Intégrale double</option><option value="\sum_{k=0}^{n} u_k">Somme</option><option value="\prod_{k=1}^{n} a_k">Produit</option>
+              <option value="\lim_{x\to 0} f(x)">Limite</option><option value="\frac{\partial f}{\partial t}">Dérivée partielle</option><option value="\nabla f">Gradient</option>
+              <option value="\Delta f">Laplacien</option><option value="\begin{pmatrix}a&b\\c&d\end{pmatrix}">Matrice 2×2</option><option value="\det(A)">Déterminant</option>
+            </optgroup>
+            <optgroup label="Vecteurs & électromagnétisme">
+              <option value="\vec{E}">Vecteur E</option><option value="\overrightarrow{AB}">Vecteur AB</option><option value="\nabla \cdot \vec{E}">Divergence</option>
+              <option value="\nabla \times \vec{E}">Rotationnel</option><option value="\vec{F}=q(\vec{E}+\vec{v}\times\vec{B})">Force de Lorentz</option>
+              <option value="\oiint_{S} \vec{E}\cdot\mathrm{d}\vec{S}">Flux surfacique</option><option value="\varepsilon_0\mu_0\frac{\partial^2\vec{E}}{\partial t^2}">Constantes du vide</option>
+            </optgroup>
+            <optgroup label="Physique & thermodynamique">
+              <option value="\Delta_r H^\circ">Enthalpie standard</option><option value="\Delta_r G=\Delta_r H-T\Delta_r S">Énergie libre de Gibbs</option>
+              <option value="\mathrm{d}U=\delta Q+\delta W">Premier principe</option><option value="PV=nRT">Gaz parfait</option><option value="\vec{p}=m\vec{v}">Quantité de mouvement</option>
+              <option value="\omega=2\pi f">Pulsation</option><option value="\hbar\omega">Énergie d'un photon</option><option value="\rightleftharpoons">Équilibre chimique</option>
+            </optgroup>
+            <optgroup label="Chimie">
+              <option value="\ce{A + B -> C}">Équation chimique</option><option value="\ce{H3O+}">Ion oxonium</option><option value="\ce{HO-}">Ion hydroxyde</option>
+              <option value="K^\circ=\exp\left(-\frac{\Delta_r G^\circ}{RT}\right)">Constante d'équilibre</option><option value="pH=-\log_{10}([\ce{H3O+}])">Définition du pH</option>
+            </optgroup>
+            <optgroup label="Symboles grecs & logique">
+              <option value="\alpha,\beta,\gamma,\delta">Lettres grecques</option><option value="\lambda,\mu,\sigma,\omega">Lettres grecques 2</option>
+              <option value="\forall x\in\mathbb{R}">Pour tout réel</option><option value="\exists x">Il existe</option><option value="\approx,\neq,\leq,\geq">Comparaisons</option>
+              <option value="\infty">Infini</option><option value="\mathbb{R},\mathbb{C},\mathbb{N}">Ensembles</option>
+            </optgroup>
+          </select>
+          <button type="button" onclick="insertSelectedLatex()" class="relief-btn px-3.5 py-2 rounded-xl text-xs font-bold text-cream shrink-0">Insérer</button>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-muted">Recto</label>
+          <textarea id="new-front" onfocus="lastFocusField=this" rows="2" class="mt-1 w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-sm text-paper"></textarea>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-muted">Verso</label>
+          <textarea id="new-back" onfocus="lastFocusField=this" rows="2" class="mt-1 w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-sm text-paper"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <textarea id="new-explanation" rows="2" placeholder="Explication / astuce..." class="bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></textarea>
+          <select id="new-sticker" class="bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></select>
+        </div>
+
+        <input id="new-image" type="file" accept="image/*" class="w-full text-xs text-muted file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-tomato file:text-paper file:font-extrabold" />
+
+        <div id="new-preview" class="p-3 bg-inkbg/85 border border-line rounded-2xl text-sm space-y-1.5">
+          <div id="preview-front" class="text-paper"></div>
+          <hr class="border-line" />
+          <div id="preview-back" class="text-paper"></div>
+        </div>
+
+        <button onclick="saveNewCard()" class="tomato-pill w-full py-3 rounded-2xl text-sm font-extrabold">Enregistrer la flashcard</button>
+      </div>
+
+      <div id="cards-list" class="space-y-2"></div>
+    </section>
+
+    <!-- VUE : STUDIO PDF / IMAGE (OCR) / JSON (100% SANS CLÉ API) -->
+    <section id="view-studio" class="hidden space-y-5 max-w-2xl mx-auto">
+
+      <!-- Bloc 1 : Extraction locale PDF & Image (sans clé API) -->
+      <div class="tomato-card rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 class="font-serif text-lg font-bold text-paper">PDF & Image → Flashcards (sans clé API)</h2>
+          <span class="leaf-pill px-2.5 py-0.5 rounded-full text-[10px] font-extrabold">100% local</span>
+        </div>
+        <p class="text-xs text-muted leading-relaxed">
+          Charge un <strong>PDF</strong> (extraction texte via PDF.js) ou une <strong>image</strong> (OCR local via Tesseract.js). L'app découpe automatiquement en paires recto/verso, ou tu peux copier le prompt JSON pour une IA externe.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <select id="studio-subject" onchange="populateFolderSelect('studio-subject', 'studio-folder')" class="bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></select>
+          <select id="studio-folder" class="bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="relief-btn rounded-2xl p-3 text-xs font-bold text-cream cursor-pointer text-center">
+            📄 Choisir un PDF
+            <input type="file" accept="application/pdf" onchange="handlePDFUpload(event)" class="hidden" />
+          </label>
+          <label class="relief-btn rounded-2xl p-3 text-xs font-bold text-leaf cursor-pointer text-center">
+            🖼️ Choisir une Image (OCR)
+            <input type="file" accept="image/*" onchange="handleImageOCRUpload(event)" class="hidden" />
+          </label>
+        </div>
+
+        <textarea id="studio-extracted-text" rows="5" placeholder="Texte extrait du PDF ou de l'image (modifiable)..." class="w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></textarea>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="generateCardsFromExtractedText()" class="tomato-pill py-2.5 rounded-2xl text-xs font-extrabold">Générer les flashcards</button>
+          <button onclick="sendExtractedTextToJSONPrompt()" class="relief-btn py-2.5 rounded-2xl text-xs font-bold text-cream">Copier prompt JSON avec texte</button>
+        </div>
+        <div id="studio-status" class="text-xs font-bold text-leaf"></div>
+      </div>
+
+      <!-- Bloc 2 : Création & Export JSON -->
+      <div class="tomato-card rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-serif text-base font-bold text-paper">Importer / Exporter des flashcards en JSON</h3>
+          <button onclick="copyPromptTemplate()" class="cream-pill px-3 py-1 rounded-full text-[10px] font-extrabold">Copier prompt JSON</button>
+        </div>
+
+        <textarea id="json-input" rows="6" placeholder='[{"front":"Question","back":"Réponse","explanation":"Explication","sticker":"🐈"}]' class="w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-xs font-mono text-paper"></textarea>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="createCardsFromJSON()" class="cream-pill py-2.5 rounded-2xl text-xs font-extrabold">Créer depuis JSON</button>
+          <button onclick="exportCardsAsJSONTemplate()" class="relief-btn py-2.5 rounded-2xl text-xs font-bold text-cream">Exporter JSON modèle</button>
+        </div>
+        <div id="json-status" class="text-xs font-bold text-leaf"></div>
+      </div>
+    </section>
+
+    <!-- VUE : SYNC -->
+    <section id="view-sync" class="hidden space-y-4 max-w-2xl mx-auto">
+      <div class="tomato-card rounded-3xl p-5 space-y-3">
+        <h2 class="font-serif text-lg font-bold text-paper">Sauvegarde & Export JSON complet</h2>
+        <p class="text-xs text-muted">Exporte tes matières, dossiers, cartes, stickers et calendrier, ou importe un JSON pour créer/restaurer des flashcards.</p>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="exportData()" class="relief-btn py-3 rounded-2xl text-xs font-bold text-paper">Exporter JSON</button>
+          <label class="tomato-pill py-3 rounded-2xl text-xs font-extrabold text-center cursor-pointer">
+            Importer JSON
+            <input type="file" accept="application/json" onchange="importData(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Navigation mobile -->
+  <nav class="bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#161110]/95 backdrop-blur-md border-t border-line grid grid-cols-5 text-[10px] font-bold">
+    <button onclick="showView('dashboard')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-tomatoHot" data-view="dashboard"><span>🐈</span><span>Atelier</span></button>
+    <button onclick="showView('review')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="review"><span>🌙</span><span>Réviser</span></button>
+    <button onclick="showView('create')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="create"><span>✏️</span><span>Créer</span></button>
+    <button onclick="showView('studio')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="studio"><span>📄</span><span>PDF/JSON</span></button>
+    <button onclick="showView('sync')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="sync"><span>☁️</span><span>Sync</span></button>
+  </nav>
+
+  <script>
+    const DATA_KEY = 'prepacards_pc_tomato_v5';
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    }
+
+    function dayKey(ts = Date.now()) {
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    const defaultState = {
+      stickers: ['🐈', '🧧', '🏮', '🪷', '🪭', '⭐', '🧪', '📐', '⚗️', '📌'],
+      reviewHistory: {},
+      subjects: {
+        'Physique':       { icon: '⚡', folders: ['Électromagnétisme', 'Mécanique'] },
+        'Chimie':         { icon: '🧪', folders: ['Thermochimie', 'Organique'] },
+        'Maths':          { icon: '📐', folders: ['Analyse', 'Algèbre'] },
+        'Informatique':   { icon: '💻', folders: ['Python', 'SQL'] },
+        'Français-Philo': { icon: '📖', folders: ['Dissertations'] },
+        'Anglais':        { icon: '🌍', folders: ['Vocabulaire'] },
+        'TIPE':           { icon: '🧱', folders: ['Béton cellulaire'] },
+      },
+      cards: [
+        {
+          id: crypto.randomUUID(),
+          subject: 'Physique',
+          folder: 'Électromagnétisme',
+          front: 'Écrire l’équation de Maxwell-Faraday en notation locale.',
+          back: '$$\vec{\nabla} \times \vec{E} = -\frac{\partial \vec{B}}{\partial t}$$',
+          explanation: 'Traduit l’induction électromagnétique : une variation temporelle de B crée un champ E non conservatif.',
+          sticker: '🧧',
+          image: null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now(), lastReviewedAt: null
+        }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(DATA_KEY) || 'null') || defaultState;
+    if (!Array.isArray(state.stickers)) state.stickers = [...defaultState.stickers];
+    if (!state.reviewHistory) state.reviewHistory = {};
+
+    let selectedSubject = null;
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    let selectedCalKey = dayKey();
+    let reviewQueue = [];
+    let currentCard = null;
+    let isFlipped = false;
+    let lastFocusField = null;
+    let pastedImageData = null;
+
+    function saveState() {
+      localStorage.setItem(DATA_KEY, JSON.stringify(state));
+      renderDashboard();
+    }
+    function getSubjects() { return Object.keys(state.subjects); }
+
+    function renderMath(el) {
+      if (window.renderMathInElement) {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '\\[', right: '\\]', display: true },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '$', right: '$', display: false }
+          ],
+          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+          throwOnError: false,
+          strict: 'ignore'
+        });
+      }
+    }
+
+    function populateSubjectSelect(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const cur = el.value;
+      const extra = id === 'review-subject-filter' ? '<option value="ALL">Toutes les matières</option>' : '';
+      el.innerHTML = extra + getSubjects().map(s => `<option value="${s}">${state.subjects[s].icon} ${s}</option>`).join('');
+      if (cur && (cur === 'ALL' || state.subjects[cur])) el.value = cur;
+    }
+
+    function populateFolderSelect(subId, folderId, includeAll = false) {
+      const sub = document.getElementById(subId).value;
+      const el = document.getElementById(folderId);
+      if (!el) return;
+      const folders = (sub && sub !== 'ALL' && state.subjects[sub]) ? state.subjects[sub].folders : [];
+      const prefix = includeAll ? '<option value="ALL">Tous les dossiers</option>' : '';
+      el.innerHTML = prefix + folders.map(f => `<option value="${f}">📁 ${f}</option>`).join('') +
+        (folders.length === 0 && !includeAll ? '<option value="Général">📁 Général</option>' : '');
+    }
+
+    function populateStickerSelects() {
+      const newSel = document.getElementById('new-sticker');
+      if (newSel) {
+        newSel.innerHTML = '<option value="">Sticker (aucun)</option>' +
+          state.stickers.map(s => `<option value="${s}">${s}</option>`).join('');
+      }
+      const revSel = document.getElementById('review-sticker-filter');
+      if (revSel) {
+        const cur = revSel.value || 'ALL';
+        revSel.innerHTML =
+          '<option value="ALL">Tous les stickers</option>' +
+          '<option value="PINNED">Épinglées (toutes)</option>' +
+          state.stickers.map(s => `<option value="${s}">${s}</option>`).join('');
+        revSel.value = cur;
+      }
+      const bar = document.getElementById('review-sticker-bar');
+      if (bar) {
+        bar.innerHTML = '<span class="text-[11px] font-bold text-muted">Épingler :</span>' +
+          state.stickers.map(s => `<button onclick="setCardSticker('${s}')" class="relief-btn px-2.5 py-1 rounded-full text-sm">${s}</button>`).join('') +
+          '<button onclick="setCardSticker(null)" class="relief-btn px-2.5 py-1 rounded-full text-[11px] font-bold text-muted">Retirer</button>';
+      }
+      const mgr = document.getElementById('stickers-manager');
+      if (mgr) {
+        mgr.innerHTML = state.stickers.map((s, idx) => `
+          <span class="relief-btn px-3 py-1 rounded-full text-sm flex items-center gap-1.5">
+            <span>${s}</span>
+            <button onclick="removeSticker(${idx})" class="text-[10px] text-muted hover:text-tomatoHot">✕</button>
+          </span>`).join('');
+      }
+    }
+
+    function addCustomSticker() {
+      const emoji = prompt('Nouveau sticker (emoji ou texte court, ex: 🐈, ★, Ω) :');
+      if (!emoji || !emoji.trim()) return;
+      const clean = emoji.trim().slice(0, 6);
+      if (!state.stickers.includes(clean)) {
+        state.stickers.push(clean);
+        saveState();
+        populateStickerSelects();
+      }
+    }
+    function removeSticker(idx) {
+      if (state.stickers.length <= 1) return;
+      state.stickers.splice(idx, 1);
+      saveState();
+      populateStickerSelects();
+    }
+
+    function refreshAllSelects() {
+      ['new-subject', 'studio-subject', 'review-subject-filter'].forEach(populateSubjectSelect);
+      populateFolderSelect('new-subject', 'new-folder');
+      populateFolderSelect('studio-subject', 'studio-folder');
+      populateFolderSelect('review-subject-filter', 'review-folder-filter', true);
+      populateStickerSelects();
+    }
+
+    function showView(name) {
+      const validViews = ['dashboard', 'review', 'create', 'studio', 'sync'];
+      if (!validViews.includes(name)) return;
+      validViews.forEach(v => {
+        const panel = document.getElementById(`view-${v}`);
+        if (panel) panel.classList.toggle('hidden', v !== name);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.view === name;
+        b.classList.toggle('text-tomatoHot', active);
+        b.classList.toggle('text-muted', !active);
+      });
+      document.querySelectorAll('.dnav-btn').forEach(b => {
+        const active = b.dataset.view === name;
+        b.classList.toggle('bg-tomato', active);
+        b.classList.toggle('text-paper', active);
+        b.classList.toggle('text-muted', !active);
+      });
+      refreshAllSelects();
+      if (name === 'dashboard') renderDashboard();
+      if (name === 'review') startReview();
+      if (name === 'create') renderCardsList();
+    }
+
+    function renderCalendar() {
+      const label = new Date(calYear, calMonth, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      document.getElementById('cal-month-label').textContent = label;
+      const firstDay = new Date(calYear, calMonth, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const todayKey = dayKey();
+
+      const grid = document.getElementById('calendar-grid');
+      let html = '';
+      for (let i = 0; i < startOffset; i++) html += '<div></div>';
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const k = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const reviewedCount = state.reviewHistory[k] || 0;
+        const dueOnDay = state.cards.filter(c => dayKey(c.dueAt) === k).length;
+        const isSelected = k === selectedCalKey;
+        const isToday = k === todayKey;
+
+        let cls = 'bg-inkbg/60 border border-line/60 text-muted';
+        if (reviewedCount > 0) cls = 'bg-leafSoft border border-leaf/60 text-paper font-extrabold';
+        if (isToday) cls += ' ring-1 ring-tomatoHot';
+        if (isSelected) cls = 'tomato-pill font-extrabold';
+
+        html += `
+          <button onclick="selectCalDay('${k}', ${reviewedCount}, ${dueOnDay})" class="h-9 rounded-xl flex flex-col items-center justify-center leading-none ${cls}">
+            <span>${d}</span>
+            ${reviewedCount > 0 ? `<span class="text-[8px] opacity-90">${reviewedCount}✓</span>` : (dueOnDay > 0 ? `<span class="text-[8px] text-amber">${dueOnDay}•</span>` : '')}
+          </button>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function changeCalMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    }
+    function resetCalToday() {
+      const now = new Date();
+      calYear = now.getFullYear(); calMonth = now.getMonth();
+      selectedCalKey = dayKey();
+      renderCalendar();
+    }
+    function selectCalDay(k, reviewedCount, dueOnDay) {
+      selectedCalKey = k;
+      renderCalendar();
+      document.getElementById('cal-day-summary').textContent =
+        `${k} : ${reviewedCount} carte(s) révisée(s) • ${dueOnDay} prévue(s)`;
+    }
+    function reviewSelectedCalDay() { openSubjectReview('ALL', 'ALL'); }
+
+    function renderDashboard() {
+      const now = Date.now();
+      const tKey = dayKey(now);
+      const dueCount = state.cards.filter(c => c.dueAt <= now).length;
+      const reviewedToday = state.reviewHistory[tKey] || 0;
+
+      document.getElementById('stat-total-label').textContent = `${state.cards.length} cartes au total`;
+      document.getElementById('stat-due').textContent = dueCount;
+      document.getElementById('stat-reviewed-today').textContent = reviewedToday;
+      document.getElementById('due-badge').textContent = `${dueCount} à revoir`;
+
+      document.getElementById('srs-short').textContent = state.cards.filter(c => (c.interval || 1) <= 3).length;
+      document.getElementById('srs-mid').textContent = state.cards.filter(c => (c.interval || 1) > 3 && (c.interval || 1) <= 14).length;
+      document.getElementById('srs-long').textContent = state.cards.filter(c => (c.interval || 1) > 14).length;
+
+      renderCalendar();
+      populateStickerSelects();
+
+      const grid = document.getElementById('subjects-grid');
+      grid.innerHTML = getSubjects().map(sub => {
+        const meta = state.subjects[sub];
+        const subCards = state.cards.filter(c => c.subject === sub);
+        const subDue = subCards.filter(c => c.dueAt <= now).length;
+        return `
+          <div class="tomato-card rounded-3xl p-4 flex flex-col justify-between gap-3 cursor-pointer hover:border-tomato/60 transition" onclick="openSubjectPanel('${sub.replace(/'/g, "\'")}')">
+            <div class="flex items-start justify-between gap-2">
+              <div class="w-10 h-10 rounded-2xl bg-inkbg border border-line flex items-center justify-center text-lg">${meta.icon}</div>
+              <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full ${subDue > 0 ? 'bg-tomatoSoft text-tomatoHot' : 'bg-leafSoft text-leaf'}">
+                ${subDue > 0 ? subDue + ' dues' : 'À jour'}
+              </span>
+            </div>
+            <div>
+              <div class="font-serif font-bold text-base text-paper">${sub}</div>
+              <div class="text-[11px] text-muted font-semibold">${subCards.length} carte(s) • ${meta.folders.length} dossier(s)</div>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${meta.folders.slice(0, 3).map(f => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-inkbg border border-line text-muted">📁 ${f}</span>`).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      if (selectedSubject && state.subjects[selectedSubject]) renderFoldersPanel();
+    }
+
+    function openSubjectPanel(sub) {
+      selectedSubject = sub;
+      renderFoldersPanel();
+      const panel = document.getElementById('subject-folders-panel');
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    function closeSubjectPanel() {
+      selectedSubject = null;
+      document.getElementById('subject-folders-panel').classList.add('hidden');
+    }
+
+    function renderFoldersPanel() {
+      const meta = state.subjects[selectedSubject];
+      const now = Date.now();
+      document.getElementById('selected-subject-title').textContent = `${meta.icon} ${selectedSubject}`;
+      document.getElementById('folders-grid').innerHTML = meta.folders.map(folder => {
+        const fCards = state.cards.filter(c => c.subject === selectedSubject && (c.folder || c.chapter) === folder);
+        const fDue = fCards.filter(c => c.dueAt <= now).length;
+        return `
+          <div class="bg-inkbg border border-line rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs text-paper truncate">📁 ${folder}</span>
+              <span class="text-[10px] font-bold text-tomatoHot">${fDue} dues</span>
+            </div>
+            <button onclick="openSubjectReview('${selectedSubject.replace(/'/g, "\'")}', '${folder.replace(/'/g, "\'")}')" class="relief-btn w-full py-1.5 rounded-xl text-[11px] font-bold text-cream">Réviser ce dossier</button>
+          </div>`;
+      }).join('');
+    }
+
+    function openAddSubjectModal() {
+      const name = prompt('Nom de la nouvelle matière :');
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      if (state.subjects[clean]) return alert('Déjà existante.');
+      const icon = prompt('Emoji :', '🐈') || '🐈';
+      state.subjects[clean] = { icon, folders: ['Général'] };
+      saveState(); refreshAllSelects();
+    }
+
+    function openAddFolderModal(preSub) {
+      const sub = preSub || prompt(`Matière (${getSubjects().join(', ')}) :`, getSubjects()[0]);
+      if (!sub || !state.subjects[sub]) return;
+      const folder = prompt(`Nom du dossier dans ${sub} :`);
+      if (!folder || !folder.trim()) return;
+      const clean = folder.trim();
+      if (!state.subjects[sub].folders.includes(clean)) {
+        state.subjects[sub].folders.push(clean);
+        saveState(); refreshAllSelects(); openSubjectPanel(sub);
+      }
+    }
+
+    function openStickerReview() {
+      showView('review');
+      document.getElementById('review-subject-filter').value = 'ALL';
+      populateFolderSelect('review-subject-filter', 'review-folder-filter', true);
+      document.getElementById('review-sticker-filter').value = 'PINNED';
+      startReview();
+    }
+
+    function openSubjectReview(sub, folder) {
+      populateSubjectSelect('review-subject-filter');
+      document.getElementById('review-subject-filter').value = sub;
+      populateFolderSelect('review-subject-filter', 'review-folder-filter', true);
+      document.getElementById('review-folder-filter').value = folder || 'ALL';
+      showView('review');
+    }
+
+    function onReviewSubjectChange() {
+      populateFolderSelect('review-subject-filter', 'review-folder-filter', true);
+      startReview();
+    }
+
+    function startReview() {
+      const sub = document.getElementById('review-subject-filter').value;
+      const folder = document.getElementById('review-folder-filter').value;
+      const sticker = document.getElementById('review-sticker-filter').value;
+      const now = Date.now();
+      reviewQueue = state.cards.filter(c => {
+        if (sub !== 'ALL' && c.subject !== sub) return false;
+        if (folder !== 'ALL' && (c.folder || c.chapter) !== folder) return false;
+        if (sticker === 'PINNED' && !c.sticker) return false;
+        if (sticker !== 'ALL' && sticker !== 'PINNED' && c.sticker !== sticker) return false;
+        return c.dueAt <= now || sticker !== 'ALL';
+      });
+      loadNextCard();
+    }
+
+    function loadNextCard() {
+      const empty = document.getElementById('review-empty');
+      const stage = document.getElementById('review-stage');
+      document.getElementById('review-explanation-box').classList.add('hidden');
+      document.getElementById('review-counter').textContent = `${reviewQueue.length} restante(s)`;
+      if (reviewQueue.length === 0) { empty.classList.remove('hidden'); stage.classList.add('hidden'); return; }
+      empty.classList.add('hidden'); stage.classList.remove('hidden');
+
+      currentCard = reviewQueue[0];
+      isFlipped = false;
+      document.getElementById('flashcard-inner').classList.remove('flipped');
+      const label = `${currentCard.subject} • ${currentCard.folder || currentCard.chapter || 'Général'}`;
+      document.getElementById('card-front-subject').textContent = label;
+      document.getElementById('card-back-subject').textContent = label;
+      document.getElementById('card-front-sticker').textContent = currentCard.sticker || '';
+
+      const fEl = document.getElementById('card-front-content');
+      const bEl = document.getElementById('card-back-content');
+      fEl.textContent = currentCard.front;
+      bEl.textContent = currentCard.back;
+      renderMath(fEl); renderMath(bEl);
+
+      document.getElementById('card-front-img-wrap').innerHTML = currentCard.image
+        ? `<img src="${currentCard.image}" class="max-h-36 rounded-2xl border border-line" />` : '';
+
+      const lastTxt = currentCard.lastReviewedAt ? `Dernière vue : ${dayKey(currentCard.lastReviewedAt)}` : 'Nouvelle carte';
+      document.getElementById('card-interval-info').textContent = `${lastTxt} • Palier actuel : +${currentCard.interval || 1}j`;
+    }
+
+    function flipCard() { isFlipped = !isFlipped; document.getElementById('flashcard-inner').classList.toggle('flipped', isFlipped); }
+
+    function toggleExplanation() {
+      if (!currentCard) return;
+      const box = document.getElementById('review-explanation-box');
+      box.classList.toggle('hidden');
+      document.getElementById('review-explanation-text').textContent = currentCard.explanation || 'Aucune explication enregistrée.';
+    }
+
+    function setCardSticker(sticker) {
+      if (!currentCard) return;
+      currentCard.sticker = sticker;
+      document.getElementById('card-front-sticker').textContent = sticker || '';
+      saveState();
+    }
+
+    function rateCard(q, days) {
+      if (!currentCard) return;
+      const now = Date.now();
+      const tKey = dayKey(now);
+      state.reviewHistory[tKey] = (state.reviewHistory[tKey] || 0) + 1;
+
+      currentCard.reps = (currentCard.reps || 0) + 1;
+      currentCard.interval = days;
+      currentCard.lastReviewedAt = now;
+      currentCard.dueAt = now + days * 86400000;
+      saveState();
+      reviewQueue.shift();
+      loadNextCard();
+    }
+
+    function insertSelectedLatex() {
+      const dd = document.getElementById('latex-dropdown');
+      if (!dd.value) return;
+      const t = lastFocusField || document.getElementById('new-back');
+      const s = t.selectionStart ?? t.value.length;
+      const e = t.selectionEnd ?? t.value.length;
+      const raw = dd.value;
+      // Les raccourcis sont insérés avec leurs délimiteurs : KaTeX peut ainsi les afficher immédiatement.
+      const snippet = raw.startsWith('$') ? raw : (raw.includes('\\begin{') ? `$$${raw}$$` : `$${raw}$`);
+      t.setRangeText(snippet, s, e, 'end');
+      t.focus(); dd.value = ''; updateLivePreview();
+    }
+
+    function updateLivePreview() {
+      const f = document.getElementById('preview-front');
+      const b = document.getElementById('preview-back');
+      f.textContent = document.getElementById('new-front').value || 'Aperçu recto...';
+      b.textContent = document.getElementById('new-back').value || 'Aperçu verso...';
+      renderMath(f); renderMath(b);
+    }
+    document.getElementById('new-front').addEventListener('input', updateLivePreview);
+    document.getElementById('new-back').addEventListener('input', updateLivePreview);
+
+    document.addEventListener('paste', (e) => {
+      const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+      if (item && !document.getElementById('view-create').classList.contains('hidden')) {
+        const r = new FileReader(); r.onload = () => { pastedImageData = r.result; }; r.readAsDataURL(item.getAsFile());
+      }
+    });
+
+    function saveNewCard() {
+      const subject = document.getElementById('new-subject').value;
+      const folder = document.getElementById('new-folder').value;
+      const front = document.getElementById('new-front').value.trim();
+      const back = document.getElementById('new-back').value.trim();
+      if (!front || !back) return alert('Remplis le recto et le verso.');
+      const explanation = document.getElementById('new-explanation').value.trim();
+      const sticker = document.getElementById('new-sticker').value || null;
+      const fileInput = document.getElementById('new-image');
+
+      const finish = (image) => {
+        state.cards.unshift({
+          id: crypto.randomUUID(), subject, folder, front, back, explanation, sticker,
+          image, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now(), lastReviewedAt: null
+        });
+        saveState();
+        document.getElementById('new-front').value = '';
+        document.getElementById('new-back').value = '';
+        document.getElementById('new-explanation').value = '';
+        fileInput.value = ''; pastedImageData = null; updateLivePreview(); renderCardsList();
+      };
+      if (fileInput.files?.[0]) { const r = new FileReader(); r.onload = () => finish(r.result); r.readAsDataURL(fileInput.files[0]); }
+      else finish(pastedImageData);
+    }
+
+    function renderCardsList() {
+      document.getElementById('cards-list').innerHTML = state.cards.slice(0, 25).map(c => `
+        <div class="tomato-card rounded-2xl p-3 flex justify-between items-center gap-2 text-xs">
+          <div class="truncate"><span class="text-tomatoHot font-bold">${c.sticker || ''} ${c.subject} • ${c.folder || ''}</span> — ${c.front}</div>
+          <button onclick="deleteCard('${c.id}')" class="text-tomatoHot font-bold px-2">✕</button>
+        </div>`).join('');
+    }
+    function deleteCard(id) { state.cards = state.cards.filter(c => c.id !== id); saveState(); renderCardsList(); }
+
+    /* PDF & Image OCR locaux (sans clé API) */
+    async function handlePDFUpload(ev) {
+      const file = ev.target.files[0]; if (!file) return;
+      const status = document.getElementById('studio-status');
+      status.textContent = 'Extraction du PDF en cours...';
+      try {
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        let text = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          text += content.items.map(it => it.str).join(' ') + '\n';
+        }
+        document.getElementById('studio-extracted-text').value = text.trim();
+        status.textContent = `PDF extrait (${pdf.numPages} page(s)).`;
+      } catch (err) {
+        status.textContent = 'Erreur lecture PDF : ' + err.message;
+      }
+    }
+
+    async function handleImageOCRUpload(ev) {
+      const file = ev.target.files[0]; if (!file) return;
+      const status = document.getElementById('studio-status');
+      status.textContent = 'OCR image en cours (Tesseract)...';
+      try {
+        const { data } = await Tesseract.recognize(file, 'fra+eng');
+        document.getElementById('studio-extracted-text').value = (data.text || '').trim();
+        status.textContent = 'OCR terminé !';
+      } catch (err) {
+        status.textContent = 'Erreur OCR : ' + err.message;
+      }
+    }
+
+    function generateCardsFromExtractedText() {
+      const subject = document.getElementById('studio-subject').value;
+      const folder = document.getElementById('studio-folder').value;
+      const raw = document.getElementById('studio-extracted-text').value.trim();
+      const status = document.getElementById('studio-status');
+      if (!raw) return;
+
+      const lines = raw.split(/\n+/).map(l => l.trim()).filter(l => l.length > 8);
+      let created = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const sep = line.match(/[:\-–—=]{1,2}/);
+        let front = '', back = '';
+        if (sep && sep.index > 3 && sep.index < line.length - 3) {
+          front = line.slice(0, sep.index).trim();
+          back = line.slice(sep.index + sep[0].length).trim();
+        } else if (i + 1 < lines.length) {
+          front = line;
+          back = lines[++i];
+        }
+        if (front && back) {
+          state.cards.unshift({
+            id: crypto.randomUUID(), subject, folder, front, back,
+            explanation: 'Extrait automatiquement (PDF/Image local).',
+            sticker: '🧧', image: null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now(), lastReviewedAt: null
+          });
+          created++;
+        }
+      }
+      saveState();
+      status.textContent = `${created} flashcard(s) créée(s) dans ${subject} / ${folder} !`;
+    }
+
+    function sendExtractedTextToJSONPrompt() {
+      const txt = document.getElementById('studio-extracted-text').value.trim().slice(0, 2500);
+      const promptTxt = `Transforme ce texte en JSON strict (tableau [...]) de flashcards pour prépa PC avec les clés "subject", "folder", "front", "back", "explanation", "sticker" :
+
+${txt}`;
+      navigator.clipboard?.writeText(promptTxt);
+      document.getElementById('studio-status').textContent = 'Prompt JSON + extrait copié !';
+    }
+
+    function copyPromptTemplate() {
+      const promptTxt = `Génère un JSON strict (un tableau [...]) de flashcards pour prépa PC. Chaque objet doit contenir : "subject", "folder", "front", "back", "explanation", "sticker". Utilise LaTeX ($...$ ou $$...$$) si besoin.`;
+      navigator.clipboard?.writeText(promptTxt);
+      document.getElementById('json-status').textContent = 'Prompt copié dans le presse-papiers !';
+    }
+
+    function createCardsFromJSON() {
+      const subject = document.getElementById('studio-subject').value;
+      const folder = document.getElementById('studio-folder').value;
+      const raw = document.getElementById('json-input').value.trim();
+      const status = document.getElementById('json-status');
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cards) ? parsed.cards : []);
+        if (!arr.length) throw new Error('Aucune carte');
+        arr.forEach(item => {
+          const s = item.subject || subject;
+          const f = item.folder || item.chapter || folder;
+          if (!state.subjects[s]) state.subjects[s] = { icon: '🐈', folders: [f] };
+          else if (!state.subjects[s].folders.includes(f)) state.subjects[s].folders.push(f);
+          if (item.sticker && !state.stickers.includes(item.sticker)) state.stickers.push(item.sticker);
+          state.cards.unshift({
+            id: crypto.randomUUID(), subject: s, folder: f,
+            front: item.front || '', back: item.back || '',
+            explanation: item.explanation || '', sticker: item.sticker || null,
+            image: item.image || null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now(), lastReviewedAt: null
+          });
+        });
+        saveState(); refreshAllSelects();
+        document.getElementById('json-input').value = '';
+        status.textContent = `${arr.length} flashcard(s) créée(s) !`;
+      } catch { status.textContent = 'Erreur JSON : vérifie le format [...]'; }
+    }
+
+    function exportCardsAsJSONTemplate() {
+      const sample = state.cards.slice(0, 5).map(c => ({
+        subject: c.subject, folder: c.folder, front: c.front, back: c.back,
+        explanation: c.explanation || '', sticker: c.sticker || null
+      }));
+      const blob = new Blob([JSON.stringify(sample, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'flashcards-modele.json'; a.click();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'prepacards-pc-tomate.json'; a.click();
+    }
+
+    function importData(ev) {
+      const file = ev.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const d = JSON.parse(r.result);
+          if (Array.isArray(d)) {
+            d.forEach(c => {
+              const s = c.subject || 'Physique';
+              const f = c.folder || c.chapter || 'Général';
+              if (!state.subjects[s]) state.subjects[s] = { icon: '🐈', folders: [f] };
+              else if (!state.subjects[s].folders.includes(f)) state.subjects[s].folders.push(f);
+              state.cards.unshift({
+                id: c.id || crypto.randomUUID(), subject: s, folder: f,
+                front: c.front || '', back: c.back || '', explanation: c.explanation || '',
+                sticker: c.sticker || null, image: c.image || null,
+                interval: c.interval || 1, ease: c.ease || 2.5, reps: c.reps || 0,
+                dueAt: c.dueAt || Date.now(), lastReviewedAt: c.lastReviewedAt || null
+              });
+            });
+          } else if (d.subjects && d.cards) {
+            state = { ...defaultState, ...d };
+          }
+          saveState(); refreshAllSelects(); alert('Import & création réussis !');
+        } catch { alert('JSON invalide.'); }
+      };
+      r.readAsText(file);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('view-review').classList.contains('hidden')) return;
+      if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+      if (e.key === '1') rateCard(1, 1);
+      if (e.key === '2') rateCard(2, 3);
+      if (e.key === '3') rateCard(3, 7);
+      if (e.key === '4') rateCard(4, 14);
+    });
+
+    refreshAllSelects(); showView('dashboard'); updateLivePreview();
+  </script>
+</body>
+</html>
